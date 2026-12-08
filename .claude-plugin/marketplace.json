@@ -8,7 +8,7 @@
     {
       "name": "ios-agents",
       "source": "./",
-      "description": "Claude Code subagents & skills for iOS/Swift — evidence-based AI agents for architecture, testing, memory, security & App Store review"
+      "description": "Claude Code subagents & skills for iOS/Swift — evidence-based AI agents for architecture, testing, memory, security, App Store review, plus runtime agents for Instruments profiling, gesture stress testing and screen-rewrite parity audits"
     }
   ]
 }

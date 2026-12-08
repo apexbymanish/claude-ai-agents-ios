@@ -66,6 +66,34 @@ MyApp/
 └── MyAppTests/
 ```
 
+## Runtime testing (for the runtime agents)
+
+[Used by `ios-instruments-profiler`, `ios-gesture-stress-tester` and
+`ios-behavior-parity-auditor` when they drive the app on a simulator.
+Delete this section if you don't use them.]
+
+- **Bundle ID / executable name:** [com.example.app] / ["My App"] (the
+  Debug executable may display differently, e.g. "My App Dev")
+- **Our code in traces:** [`My App.debug.dylib`, feature frameworks:
+  `HomeFeature`, `SettingsFeature`, …]
+- **Build for the simulator:** [`xcodebuild -workspace … -scheme … -destination
+  id=<udid> build` — note: don't pass `-sdk iphonesimulator`, it breaks Swift
+  macro packages]
+- **Debug server/environment picker:** [none / e.g. an action sheet on launch —
+  test server to pick: `staging`; **production entries that must never be
+  selected:** `live`, …]
+- **Login:** [e.g. ID/password then a 4-digit PIN — agents never type
+  credentials; a human logs in]
+- **Response mocks for tests:** [none / e.g. launch argument
+  `-MOCKS '<json>'` that replaces matching responses]
+- **Debug network log:** [none / e.g. Pulse store at
+  `Library/Logs/com.github.kean.logger/current.pulse/logs.sqlite`]
+- **Deep-link scheme / push payload format:** [`myapp://…` / `{"destination": …}`]
+- **Money-moving or destructive buttons agents must never tap:** [Send,
+  Confirm, Pay, Delete account, Logout, …]
+- **Issue tracker:** [Jira site / cloud ID, project keys] — used by
+  `ios-behavior-parity-auditor` to compare against tickets
+
 ## Conventions
 
 [Any project-specific conventions the agents in this repo should follow
