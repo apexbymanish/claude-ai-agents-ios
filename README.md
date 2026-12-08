@@ -10,9 +10,11 @@ A drop-in set of [Claude Code](https://claude.com/claude-code) subagents
 and Skills for **iOS, Swift, SwiftUI, and Xcode** development, turning
 Claude Code into a specialized iOS development team: architecture, unit
 testing, UI testing, memory/performance, UI/UX review, security, App
-Store readiness, Tuist project generation, legacy-codebase auditing, and
-independent evidence review — each one auto-invoked based on what you
-ask, no manual switching required.
+Store readiness, Tuist project generation, legacy-codebase auditing,
+independent evidence review — and **runtime agents** that actually drive the
+app on a simulator: Instruments profiling, gesture stress testing, and
+behavior-parity audits for screen rewrites. Each one is auto-invoked based
+on what you ask, no manual switching required.
 
 ## What's included
 
@@ -30,6 +32,9 @@ ask, no manual switching required.
 | `ios-app-store-reviewer` | ask "is this ready to submit", "will this get rejected", or to check App Store compliance | sonnet | Read, Grep, Glob, Bash, WebSearch, WebFetch, Skill, `ios-agent`* (read-only) |
 | `ios-tuist-engineer` | set up/debug/migrate to Tuist, edit `Project.swift`/`Workspace.swift`, or fix SPM resolution/"duplicate tasks" errors after `tuist generate` | sonnet | Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill, `ios-agent`* |
 | `ios-evidence-reviewer` | after another agent produces a report, or ask to "double-check this report"/"verify these claims" | haiku | Read, Grep, Glob, WebSearch, WebFetch, Skill (read-only) |
+| `ios-instruments-profiler` | ask to "profile this", "run Instruments", "is memory growing", "heap snapshot", "who is retaining this", "why does this screen hang" | opus | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | ask to "gesture test", "spam taps", "monkey test", "what if the user taps/swipes abnormally", "check double tap / double submit" | opus | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | replace or rewrite a screen and ask "did we lose anything", "parity check", "what did the old screen do", or hit a bug "nobody changed" | opus | Read, Grep, Glob, Bash, Skill, Atlassian MCP (optional), `maestro`† |
 
 Model assignments follow task weight, not agent seniority: `opus` for
 agents doing open-ended architectural/security/undocumented-codebase
@@ -37,6 +42,10 @@ reasoning, `sonnet` for procedure-driven implementation and checklist
 review, `haiku` for `ios-evidence-reviewer`'s narrower, mechanical
 claim-vs-evidence check. Override any of these in your own copy if your
 usage patterns differ — nothing else depends on the specific value.
+
+† `maestro` is the [Maestro](https://maestro.dev) MCP server (`maestro mcp`),
+used by the three runtime agents to drive the simulator; see
+[Runtime agents](#runtime-agents-profiling-gesture-stress-parity).
 
 \* `ios-agent` and `ios-simulator` are optional third-party MCP servers — see
 [Optional tooling](#optional-tooling-static-analysis--simulator-control) below.
@@ -58,7 +67,7 @@ seven-tier taxonomy under [Evidence over assertion](#evidence-over-assertion).
 | `ios-app-store-readiness` | `ios-app-store-reviewer` | Pre-submission audit: privacy manifest → export compliance → permission descriptions → App Tracking Transparency → Sign in with Apple parity → unused entitlements → rejection triggers |
 | `ios-feature-implementation` | General — fires on any feature request, works alongside `ios-architect` | Inspect existing code, business logic, API/connectivity behavior, and security posture → explain before touching files → implement → verify (build, tests, retain cycles, memory, performance, security) → report |
 | `ios-performance-measurement` | `ios-memory-performance-engineer` | Reproduce → choose what to measure → measure before changing anything → change → re-measure with the same conditions → verify instrumentation removed |
-| `ios-evidence-reporting` | All 10 agents — fires whenever any of them concludes a task | Seven-tier evidence taxonomy (`ASSUMPTION` → `HUMAN_VERIFICATION`), the claim → minimum-evidence matrix, and the forbidden-claims list, so no agent claims something works, is fixed, or is faster/secure/thread-safe without evidence at the matching tier |
+| `ios-evidence-reporting` | All 13 agents — fires whenever any of them concludes a task | Seven-tier evidence taxonomy (`ASSUMPTION` → `HUMAN_VERIFICATION`), the claim → minimum-evidence matrix, and the forbidden-claims list, so no agent claims something works, is fixed, or is faster/secure/thread-safe without evidence at the matching tier |
 | `swift-concurrency` | `ios-architect`, `ios-unit-test-engineer`, `ios-ui-test-engineer`, `ios-memory-performance-engineer`, `ios-legacy-auditor` — loaded only when the question involves it | async/await, actors, `Sendable`, structured/unstructured `Task`, cancellation, actor reentrancy — with the specific `STATIC_ANALYSIS` vs. concurrency-test-or-strict-mode bar a "thread-safe" claim actually needs |
 | `swiftui-engineering` | `ios-architect`, `ios-ui-test-engineer`, `ios-memory-performance-engineer`, `ios-ux-reviewer`, `ios-legacy-auditor` — loaded only when the question involves it | State-ownership (`@StateObject` vs. `@ObservedObject`), view identity, body-recomputation cost, `@EnvironmentObject` injection — split into "pattern looks correct" (`STATIC_ANALYSIS`) vs. "runtime behavior confirmed" (`RUNTIME_VERIFIED`) |
 | `ios-api-availability` | `ios-architect`, `ios-unit-test-engineer`, `ios-ui-test-engineer`, `ios-legacy-auditor` — loaded only when the question involves it | A mandatory 4-fact comparison per API (deployment target, API-introduction version, required guard, actual project compatibility) — flags the over-restrictive-guard failure mode, not just a missing guard |
@@ -78,6 +87,18 @@ extra configuration needed.
 | `architecture-patterns.md` | `ios-architect` | Pattern/decision criteria: MVVM/Clean/VIPER, Swift Concurrency, modularization, persistence, navigation, DI, security-aware structure |
 | `design-philosophy.md` | `ios-ux-reviewer` | Apple HIG, Dieter Rams' ten principles applied to iOS, Nielsen Norman Group heuristics, and the named references list |
 
+### Runtime tools (`tools/`)
+
+Small, dependency-free helpers the runtime agents call. Like `knowledge/`,
+they're referenced by the repo-relative path `tools/…`.
+
+| File | Used by | What it does |
+|---|---|---|
+| `xctrace_summary.py` | `ios-instruments-profiler` | Turns `xcrun xctrace export` XML (deduplicated `id`/`ref` values) into readable tables: `toc`, `top` (hot functions, `--main-thread`, `--app-only`), `hangs`, any `table` |
+| `heap_diff.py` | `ios-instruments-profiler` | Diffs two `heap` snapshots to find abandoned memory (objects that grow per visit but never leak) |
+| `vc_hierarchy.sh` | `ios-gesture-stress-tester`, `ios-behavior-parity-auditor` | Attaches lldb for a moment and prints the live UIKit state: windows, root → presented chain with each screen's **parent**, nav stacks, transition flags, a **hit test** (which window/VC actually receives a touch) and `_printHierarchy` — catches dead screens, invisible blockers, orphans and duplicates |
+| `gesture_detect.sh` | `ios-gesture-stress-tester` | Streams the app's unified log during a run and scans it for gesture-bug signatures ("already presenting", "Pushing the same view controller…", "Unbalanced calls…", SwiftUI/TCA update warnings) plus new crash reports |
+
 ### Template
 
 - `CLAUDE.md.template` — copy to your project root as `CLAUDE.md` and
@@ -93,12 +114,13 @@ extra configuration needed.
 /plugin install ios-agents@claude-ai-agents-ios
 ```
 
-This installs all 10 agents and 12 skills in one step. The `knowledge/`
-folder is still project-relative (see the note under Option B) — copy or
+This installs all 13 agents and 11 skills in one step. The `knowledge/`
+and `tools/` folders are still project-relative (see the note under Option B) — copy or
 symlink it into your project root either way, plugin install or not:
 
 ```bash
 cp -r knowledge /path/to/your-ios-project/knowledge
+cp -r tools /path/to/your-ios-project/tools        # only needed for the runtime agents
 ```
 
 ### Option B — copy or symlink manually
@@ -111,6 +133,7 @@ mkdir -p /path/to/your-ios-project/.claude
 cp -r .claude/agents /path/to/your-ios-project/.claude/
 cp -r .claude/skills /path/to/your-ios-project/.claude/
 cp -r knowledge /path/to/your-ios-project/knowledge
+cp -r tools /path/to/your-ios-project/tools
 cp CLAUDE.md.template /path/to/your-ios-project/CLAUDE.md   # then edit it
 ```
 
@@ -119,6 +142,7 @@ cp CLAUDE.md.template /path/to/your-ios-project/CLAUDE.md   # then edit it
 ln -s /path/to/claude-ai-agents-ios/.claude/agents /path/to/your-ios-project/.claude/agents
 ln -s /path/to/claude-ai-agents-ios/.claude/skills /path/to/your-ios-project/.claude/skills
 ln -s /path/to/claude-ai-agents-ios/knowledge /path/to/your-ios-project/knowledge
+ln -s /path/to/claude-ai-agents-ios/tools /path/to/your-ios-project/tools
 ```
 
 The `knowledge/` folder must live at your project's repo root (alongside
@@ -197,6 +221,49 @@ something other than `ios-simulator`, update the `mcp__ios-simulator__*`
 tool grant in `ios-ui-test-engineer.md` and
 `ios-memory-performance-engineer.md` to match.
 
+## Runtime agents: profiling, gesture stress, parity
+
+Most agents here read code. Three of them **run the app** on the iOS
+Simulator and report only what they measured or saw — so their findings can
+reach `RUNTIME_VERIFIED`, not just `STATIC_ANALYSIS`.
+
+| Agent | Drives | Finds |
+|---|---|---|
+| `ios-instruments-profiler` | `xcrun xctrace` (Time Profiler, Hangs, App Launch, SwiftUI, Network…), `leaks` / `heap` / `footprint` / `malloc_history`, `tools/xctrace_summary.py`, `tools/heap_diff.py` | main-thread hot paths and hangs, leaks and abandoned memory (per-visit heap growth), memory trend over N loops, before/after numbers for a fix |
+| `ios-gesture-stress-tester` | Maestro **first** (rapid taps, taps during transitions, flings, long press), then [AXe](https://github.com/cameroncooke/AXe) for what Maestro can't (edge-swipe presets, swipe-back released half-way, two-finger / same-instant taps, pinch, rotate), `tools/gesture_detect.sh`, `tools/vc_hierarchy.sh` | double push / double sheet / double submit, stray drawers, stuck transitions, **dead screens** (visible but ignoring touches, invisible blockers), wrong parent / orphan screens, zombies (closed screens still in memory) — each with a screenshot, log line, minimal repro and `file:line` |
+| `ios-behavior-parity-auditor` | `git show` at fixed refs, the ticket (issue-tracker MCP), then Maestro / `simctl openurl` / `simctl push` / lldb breakpoint hit counts to prove the top findings | behavior that **silently stopped running** when a screen was replaced — lifecycle side effects on global state, deep links, quick actions, badges, popups, server-driven visibility — classified KEPT / MOVED / DROPPED-ON-PURPOSE / LOST |
+
+**Why parity needs its own agent:** when a screen is swapped out, the old
+code isn't edited — it just stops running, so nothing shows in the diff. The
+real case behind it: a rewritten Home no longer switched off a side-menu
+library's edge-swipe (the old Home did it in `viewWillDisappear`; the
+library's default was *on*), so a retired drawer opened on every screen.
+Diff review, unit tests and profiling all passed.
+
+**Requirements:** Xcode command-line tools (`xcrun xctrace`, `simctl`, `lldb`,
+`leaks`/`heap`), [Maestro](https://maestro.dev) with its MCP server, and for
+gesture stress [AXe](https://github.com/cameroncooke/AXe)
+(`brew install cameroncooke/axe/axe`). Fill in the **Runtime testing** section
+of `CLAUDE.md` (bundle ID, test-server picker, login, mocks, never-tap list).
+
+**Safety rules baked into these agents** (they drive a real app against a
+real backend):
+- never type or guess credentials — a human logs in;
+- never select a production server in a Debug environment picker, and no
+  multi-touch gestures over such a picker (a centre-defaulting pinch once
+  selected the production row);
+- every pinch / rotate / two-finger gesture gets explicit coordinates checked
+  against the UI tree;
+- never tap money-moving or destructive buttons (listed in `CLAUDE.md`);
+- never post to the code host / issue tracker — reports go to the human.
+
+**Practical notes (Xcode 27):** Simulator.app is replaced by
+`Xcode.app/Contents/Applications/DeviceHub.app`; `xctrace --attach <pid>` on a
+simulator also needs `--device <udid>`; don't pass `-sdk iphonesimulator` to
+`xcodebuild` (it breaks Swift macro packages — use `-destination id=<udid>`);
+Maestro can stall while lldb is attached with a Python breakpoint command, so
+use auto-continue breakpoints and read hit counts instead.
+
 ## How it fits together
 
 ```mermaid
@@ -213,6 +280,9 @@ graph TD
     CC --> STORE[ios-app-store-reviewer]
     CC --> TUIST[ios-tuist-engineer]
     CC --> REVIEWER[ios-evidence-reviewer]
+    CC --> PROF[ios-instruments-profiler]
+    CC --> GEST[ios-gesture-stress-tester]
+    CC --> PARITY[ios-behavior-parity-auditor]
 
     ARCH --> KARCH[["knowledge/architecture-patterns.md"]]
     ARCH -. new feature .-> FEAT(["ios-feature-implementation (skill)"])
@@ -229,6 +299,13 @@ graph TD
 
     ARCH -. structure to generate .-> TUIST
 
+    PROF --> RTOOLS[["tools/ (xctrace_summary, heap_diff,<br/>vc_hierarchy, gesture_detect)"]]
+    GEST --> RTOOLS
+    PARITY --> RTOOLS
+    PROF --> MEASURE
+    MEM -. needs a real trace .-> PROF
+    PARITY -. verify a lost gesture at runtime .-> GEST
+
     ARCH --> EVID
     UNIT --> EVID
     UITEST --> EVID
@@ -240,6 +317,9 @@ graph TD
     TUIST --> EVID
     FEAT --> EVID
     MEASURE --> EVID
+    PROF --> EVID
+    GEST --> EVID
+    PARITY --> EVID
 
     EVID(["ios-evidence-reporting (skill)<br/>every report is tiered against this taxonomy"])
     EVID -. STATIC_ANALYSIS-only report, optional .-> REVIEWER
