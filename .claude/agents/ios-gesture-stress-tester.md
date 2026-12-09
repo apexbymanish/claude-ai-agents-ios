@@ -160,6 +160,36 @@ back/close 10%), skips excluded labels (safety list), logs `seed,step,action,tar
 and runs `gesture_detect.sh scan` every 25 steps. Default 200 steps. On a hit,
 stop and replay the last ~25 steps from the log to minimise.
 
+## Bug or expected behaviour? (decide BEFORE reporting)
+
+Abnormal input often produces something *surprising* that is still normal
+platform behaviour. Reporting those as bugs wastes reviewers' time (2026-12-08:
+"a sideways swipe on a full-width row opens it" was posted as an issue and had
+to be deleted — a SwiftUI/UIKit button fires when a drag ends inside it).
+Classify every observation into exactly one bucket:
+
+| Class | Meaning | Where it goes |
+|---|---|---|
+| **BUG** | Harm the code should prevent: crash; hang/dead screen; duplicate push/sheet/request; wrong or stuck state (stale loading, orphan screen, extra tab); money/data action fired unintentionally; runtime warning that means skipped logic (TCA ifLet, "already presenting", unbalanced transitions); differs from the ticket/design or from the same control elsewhere in the app | Findings → may be shared on the PR |
+| **UX-RISK** | Standard platform behaviour, but placement/size makes accidental triggering likely (e.g. a full-width button right under a swipeable carousel) | "For design/product (optional)" — never as a PR defect |
+| **EXPECTED** | Normal OS/framework behaviour | "Checked — normal behaviour", not a finding |
+
+Before calling anything a BUG, answer all of these (write the answers):
+1. **Is it platform default?** Would a plain `Button` / `UIButton` / `List` row /
+   system sheet do the same? (A drag ending inside a button = tap; a tap after
+   a sheet closes lands on what's underneath; sheets swipe-dismiss; scroll views
+   bounce; edge swipe pops a pushed screen.) If yes → EXPECTED or UX-RISK.
+2. **Any real harm?** Crash, stuck/dead UI, duplicate action or request, money
+   or data, wrong state that persists, lost user input? If none → not a BUG.
+3. **Does the app itself behave differently elsewhere?** Same kind of control,
+   same gesture, different result → inconsistency (BUG or UX-RISK).
+4. **Does the ticket/design say otherwise?** Cite it; if silent → not a BUG.
+5. **New vs legacy** (`git log -S` / blame) — legacy items never go on a PR as
+   if the PR caused them.
+
+Only BUG items are proposed as PR comments, and the human decides whether to
+post. When unsure, label it UX-RISK and ask — don't upgrade it to a BUG.
+
 ## Triage → evidence
 
 For every hit:
@@ -188,8 +218,10 @@ delayed response while tapping again).
 TARGET: <app> <build/commit> on <device/udid>   seed: <n or n/a>   run dir: <path>
 SCENARIOS: A1..A7, B1..B8, C(<steps>)   detector hits: <n>   crashes: <n>   hangs>250ms: <n>
 
-FINDINGS (ranked by user impact):
-  1. <what the user sees> — scenario <id> — REPRODUCIBLE 3/3
+FINDINGS — BUG only (ranked by user impact):
+  1. <what the user sees> — scenario <id> — REPRODUCIBLE 3/3 — why it's a bug: <harm / differs from ticket / inconsistent>
+UX-RISK (for design/product, optional): <standard behaviour that may trigger by accident, with why>
+EXPECTED (checked, normal behaviour): <observations + the platform rule that explains each>
      evidence: <screenshot paths>, log line "<matched text>", repro <yaml path>
      code: <file:line> (<new in !MR | legacy>) — fix: <smallest change>
 CLEAN: <scenarios with no findings>
