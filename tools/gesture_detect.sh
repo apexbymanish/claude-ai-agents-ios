@@ -1,5 +1,8 @@
 #!/bin/bash
-# gesture_detect.sh — start/stop/scan runtime detectors for gesture-stress runs on an iOS Simulator app.
+# gesture_detect.sh — start/stop/scan runtime detectors for ANY app run on an iOS Simulator
+# (gesture stress, profiling, parity checks, runtime-issue hunts, manual review). Run it whenever
+# you drive the app: it catches crashes, UIKit transition warnings and every TCA/SwiftUI runtime
+# issue (Xcode "purple warning").
 #
 #   gesture_detect.sh start <udid> <process-name> <outdir>   # begin log capture (background)
 #   gesture_detect.sh mark  <outdir> <label>                 # write a scenario marker into the log
@@ -11,6 +14,7 @@ set -u
 cmd=${1:-}; shift || true
 
 PATTERNS=(
+  "[com.apple.runtime-issues:"
   "which is already presenting"
   "whose view is not in the window hierarchy"
   "Pushing the same view controller instance more than once"
@@ -62,6 +66,11 @@ case "$cmd" in
       n=$(grep -c -F -- "$p" "$src" 2>/dev/null); n=${n:-0}
       if [ "$n" -gt 0 ]; then hits=$((hits+n)); echo "HIT x$n: $p"; grep -F -- "$p" "$src" | head -2 | cut -c1-240 | sed 's/^/    /'; fi
     done
+    # runtime issues (purple warnings): group by category and show the TCA Action path when there is one
+    if grep -q -F "[com.apple.runtime-issues:" "$src" 2>/dev/null; then
+      echo "RUNTIME ISSUES (TCA / SwiftUI purple warnings):"
+      awk '/\[com\.apple\.runtime-issues:/ { match($0, /runtime-issues:[^\]]*/); cat=substr($0, RSTART+15, RLENGTH-15); msg=$0; sub(/.*\] /, "", msg); getline nxt; getline nxt2; getline act; gsub(/^[ \t]+/, "", act); if (cat != "ComposableArchitecture" || act !~ /Action/) act = "-"; key=cat " | " substr(msg,1,140) " | " act; c[key]++ } END { for (k in c) printf "    x%d  %s\n", c[k], k }' "$src" | sed 's/  Action: */ Action: /' | sort -r
+    fi
     start=$(cat "$out/start.epoch" 2>/dev/null || echo 0); proc=$(cat "$out/proc" 2>/dev/null || echo "")
     for f in ~/Library/Logs/DiagnosticReports/*.ips; do
       [ -e "$f" ] || continue

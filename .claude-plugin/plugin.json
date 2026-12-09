@@ -2,7 +2,7 @@
   "name": "ios-agents",
   "displayName": "iOS Agents & Skills",
   "version": "1.1.0",
-  "description": "Claude Code subagents & skills for iOS/Swift — evidence-based AI agents for architecture, testing, memory, security, App Store review, plus runtime agents for Instruments profiling, gesture stress testing and screen-rewrite parity audits",
+  "description": "Claude Code subagents & skills for iOS/Swift — evidence-based AI agents for architecture, testing, memory, security, App Store review, plus runtime agents for Instruments profiling, gesture stress testing, screen-rewrite parity audits and TCA/SwiftUI runtime-issue hunting, plus a PR context evaluator that picks the right review depth",
   "author": {
     "name": "apexbymanish",
     "url": "https://github.com/apexbymanish"
