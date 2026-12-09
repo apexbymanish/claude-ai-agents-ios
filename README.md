@@ -47,7 +47,7 @@ usage patterns differ — nothing else depends on the specific value.
 
 † `maestro` is the [Maestro](https://maestro.dev) MCP server (`maestro mcp`),
 used by the runtime agents to drive the simulator; see
-[Runtime agents](#runtime-agents-profiling-gesture-stress-parity).
+[Runtime agents](#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 \* `ios-agent` and `ios-simulator` are optional third-party MCP servers — see
 [Optional tooling](#optional-tooling-static-analysis--simulator-control) below.

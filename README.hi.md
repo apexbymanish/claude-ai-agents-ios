@@ -25,6 +25,11 @@
 | `ios-security-reviewer` | जब आप सिक्योरिटी रिव्यू मांगते हैं, "क्या यह सुरक्षित है", वल्नरेबिलिटी चेक, या ऑथ/सेशन ऑडिट | Read, Grep, Glob, Bash, Skill, `ios-agent`* (केवल पढ़ने के लिए) |
 | `ios-app-store-reviewer` | जब आप पूछते हैं "क्या यह सबमिट करने के लिए तैयार है", "क्या यह रिजेक्ट हो जाएगा", या ऐप स्टोर कम्प्लायंस चेक करना चाहते हैं | Read, Grep, Glob, Bash, Skill, `ios-agent`* (केवल पढ़ने के लिए) |
 | `ios-evidence-reviewer` | जब कोई अन्य एजेंट रिपोर्ट तैयार करता है, या जब आप पूछते हैं "इस रिपोर्ट को दोबारा जांचो"/"इन दावों को वेरिफाई करो" | Read, Grep, Glob, Skill (केवल पढ़ने के लिए) |
+| `ios-instruments-profiler` | जब आप "इसे प्रोफ़ाइल करो", "क्या मेमोरी बढ़ती जा रही है?", "यह स्क्रीन क्यों अटकती है?" पूछें | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | जब आप "लगातार टैप करो", "मंकी टेस्ट", "डबल टैप / डबल सबमिट जाँचो" कहें | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | जब आप कोई स्क्रीन बदलें या दोबारा लिखें और पूछें "क्या कुछ छूट गया?", "पैरिटी चेक" | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | जब आप "रनटाइम वार्निंग जाँचो", "कोई बैंगनी वार्निंग?", "TCA ifLet वार्निंग" कहें | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | जब आप "PR #N रिव्यू करो" / "MR !N रिव्यू करो" कहें — यह **सबसे पहले** चलता है और रिव्यू की गहराई तय करता है | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent` और `ios-simulator` वैकल्पिक थर्ड-पार्टी MCP सर्वर हैं — नीचे
 "वैकल्पिक टूलिंग" सेक्शन देखें।
@@ -167,6 +172,10 @@ macOS और Xcode कमांड-लाइन टूल्स की ज़र
 `ios-simulator` के अलावा कुछ और रखते हैं, तो `ios-ui-test-engineer.md`
 और `ios-memory-performance-engineer.md` में `mcp__ios-simulator__*`
 टूल ग्रांट को मैच करने के लिए अपडेट करें।
+
+## रनटाइम एजेंट (ऐप को सच में चलाते हैं)
+
+पाँच एजेंट सिर्फ़ कोड पढ़ने तक सीमित नहीं हैं। इनमें से चार (`ios-instruments-profiler`, `ios-gesture-stress-tester`, `ios-behavior-parity-auditor`, `ios-runtime-issue-hunter`) iOS सिम्युलेटर पर ऐप चलाते हैं और सिर्फ़ वही रिपोर्ट करते हैं जो उन्होंने मापा या देखा, इसलिए उनके नतीजे `RUNTIME_VERIFIED` तक पहुँच सकते हैं। `ios-mr-context-evaluator` PR रिव्यू से पहले चलता है; यह डेवलपमेंट स्टेज, API की तैयारी, पहले से ज्ञात कमियाँ और लेखक द्वारा तय दायरा पढ़कर रिव्यू की गहराई चुनता है: डेवलपमेंट में चल रहे काम का सिर्फ़ कोड रिव्यू; फ़ीचर पूरा होने पर पैरिटी और रनटाइम वार्निंग; रिलीज़ से पहले जेस्चर स्ट्रेस और प्रोफ़ाइलिंग। सहायक स्क्रिप्ट `tools/` में हैं (`xctrace_summary.py`, `heap_diff.py`, `vc_hierarchy.sh`, `gesture_detect.sh`)। † `maestro` [Maestro](https://maestro.dev) का MCP सर्वर (`maestro mcp`) है। विवरण के लिए देखें [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## यह सब कैसे साथ काम करता है
 

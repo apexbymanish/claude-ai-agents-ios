@@ -23,6 +23,11 @@
 | `ios-security-reviewer` | 보안 리뷰, "이거 안전해?", 취약점 점검, 인증/세션 감사를 요청할 때 | Read, Grep, Glob, Bash, Skill, `ios-agent`*(읽기 전용) |
 | `ios-app-store-reviewer` | "이거 제출해도 돼?", "반려되지 않을까?"라고 물을 때, App Store 준수 여부를 점검할 때 | Read, Grep, Glob, Bash, Skill, `ios-agent`*(읽기 전용) |
 | `ios-evidence-reviewer` | 다른 에이전트가 보고서를 작성한 뒤, "이 보고서 다시 확인해줘"/"이 주장들 검증해줘"라고 요청할 때 | Read, Grep, Glob, Skill(읽기 전용) |
+| `ios-instruments-profiler` | "이거 프로파일링해줘", "메모리가 계속 늘어나?", "이 화면 왜 멈춰?"라고 요청할 때 | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | "탭 연타해봐", "몽키 테스트", "더블 탭/중복 제출 확인해줘"라고 요청할 때 | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | 화면을 교체·재작성한 뒤 "빠진 동작 없어?", "패리티 체크"라고 요청할 때 | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | "런타임 경고 확인해줘", "보라색 경고 있어?", "TCA ifLet 경고"라고 요청할 때 | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | "PR #N 리뷰해줘" / "MR !N 리뷰해줘"라고 할 때 — **가장 먼저** 실행되어 리뷰 깊이를 정함 | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent`와 `ios-simulator`는 선택 사항인 서드파티 MCP 서버입니다——아래
 [선택적 도구](#optional-tooling-static-analysis--simulator-control) 참조.
@@ -160,6 +165,10 @@ macOS와 Xcode 커맨드라인 도구가 필요합니다. 서버 이름을 `ios-
 다른 이름으로 지정했다면, `ios-ui-test-engineer.md`와
 `ios-memory-performance-engineer.md`에 있는 `mcp__ios-simulator__*` 도구
 권한도 함께 맞춰서 업데이트하세요.
+
+## 런타임 에이전트 (앱을 직접 실행)
+
+다섯 에이전트는 코드를 읽는 데서 그치지 않습니다. 그중 넷(`ios-instruments-profiler`, `ios-gesture-stress-tester`, `ios-behavior-parity-auditor`, `ios-runtime-issue-hunter`)은 iOS 시뮬레이터에서 앱을 실제로 실행하고 측정하거나 본 것만 보고하므로, 결과가 `RUNTIME_VERIFIED`까지 올라갈 수 있습니다. `ios-mr-context-evaluator`는 PR 리뷰 전에 먼저 실행되어 개발 단계·API 준비 상태·이미 알려진 과제·작성자가 정한 범위를 읽고 리뷰 깊이를 정합니다. 개발 중인 작업은 코드 리뷰만, 기능 완료 단계에서 패리티와 런타임 경고를, 출시 직전에 제스처 스트레스와 프로파일링을 더합니다. 보조 스크립트는 `tools/`(`xctrace_summary.py`, `heap_diff.py`, `vc_hierarchy.sh`, `gesture_detect.sh`)에 있습니다. † `maestro`는 [Maestro](https://maestro.dev) MCP 서버(`maestro mcp`)입니다. 자세한 내용은 [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## 전체 구조
 

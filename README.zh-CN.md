@@ -22,6 +22,11 @@ UI 测试、内存/性能、UI/UX 审查、安全、App Store 上架合规、遗
 | `ios-security-reviewer` | 请求安全审查、"这个安全吗"、漏洞检查，或身份验证/会话审计 | Read, Grep, Glob, Bash, Skill, `ios-agent`*（只读） |
 | `ios-app-store-reviewer` | 问"这个能提交了吗"、"会不会被拒"，或检查 App Store 合规性 | Read, Grep, Glob, Bash, Skill, `ios-agent`*（只读） |
 | `ios-evidence-reviewer` | 在另一个代理产出报告之后，或要求"复核这份报告"/"核实这些结论" | Read, Grep, Glob, Skill（只读） |
+| `ios-instruments-profiler` | 请求“分析一下性能”“内存是不是一直在涨”“这个页面为什么卡住”时 | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | 请求“疯狂点击”“猴子测试”“检查双击/重复提交”时 | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | 替换或重写页面后问“有没有丢失什么行为”“做一次一致性检查”时 | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | 请求“检查运行时警告”“有没有紫色警告”“TCA ifLet 警告”时 | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | 说“review PR #N”/“review MR !N”时 —— **最先**运行，决定评审深度 | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent` 和 `ios-simulator` 是可选的第三方 MCP 服务器——参见下方的
 [可选工具](#optional-tooling-static-analysis--simulator-control)。
@@ -152,6 +157,10 @@ npm install && npm run build
 `ios-simulator`,记得把 `ios-ui-test-engineer.md` 和
 `ios-memory-performance-engineer.md` 里的 `mcp__ios-simulator__*`
 工具授权同步改一下。
+
+## 运行时代理（实际运行应用）
+
+有五个代理不只读代码。其中四个（`ios-instruments-profiler`、`ios-gesture-stress-tester`、`ios-behavior-parity-auditor`、`ios-runtime-issue-hunter`）会在 iOS 模拟器上实际运行应用，只报告实际测量或看到的内容，因此结论可以达到 `RUNTIME_VERIFIED`。`ios-mr-context-evaluator` 在 PR 评审之前运行，读取开发阶段、API 就绪情况、已知问题和作者声明的范围，从而决定评审深度：开发中的工作只做代码评审；功能完成阶段加上一致性检查和运行时警告；发布前再加上手势压力测试和性能分析。辅助脚本位于 `tools/`（`xctrace_summary.py`、`heap_diff.py`、`vc_hierarchy.sh`、`gesture_detect.sh`）。† `maestro` 指 [Maestro](https://maestro.dev) 的 MCP 服务器（`maestro mcp`）。详见 [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## 整体结构
 

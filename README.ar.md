@@ -19,6 +19,11 @@
 | `ios-security-reviewer` | تطلب مراجعة أمنية، "هل هذا آمن؟"، فحص الثغرات، أو تدقيق المصادقة/الجلسات | Read, Grep, Glob, Bash, Skill, `ios-agent`* (للقراءة فقط) |
 | `ios-app-store-reviewer` | تسأل "هل هذا جاهز للإرسال؟"، "هل سيُرفض؟"، أو للتحقق من امتثال App Store | Read, Grep, Glob, Bash, Skill, `ios-agent`* (للقراءة فقط) |
 | `ios-evidence-reviewer` | بعد أن ينتج وكيل آخر تقريرًا، أو عند الطلب "تحقق مرة أخرى من هذا التقرير"/"تحقق من هذه الادعاءات" | Read, Grep, Glob, Skill (للقراءة فقط) |
+| `ios-instruments-profiler` | عندما تطلب "حلّل أداء هذا" أو "هل الذاكرة تزداد باستمرار؟" أو "لماذا تتجمّد هذه الشاشة؟" | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | عندما تطلب "نقرات متكررة" أو "اختبار القرد" أو "تحقق من النقر المزدوج / الإرسال المزدوج" | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | عندما تستبدل شاشة أو تعيد كتابتها وتسأل "هل فقدنا شيئًا؟" أو "فحص التكافؤ" | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | عندما تطلب "افحص تحذيرات وقت التشغيل" أو "هل هناك تحذيرات بنفسجية؟" أو "تحذير TCA ifLet" | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | عندما تقول "راجع PR #N" / "راجع MR !N" — يعمل **أولًا** ويحدد عمق المراجعة | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent` و `ios-simulator` هما خادما MCP اختياريان من جهة خارجية — راجع
 قسم "الأدوات الاختيارية" أدناه.
@@ -157,6 +162,10 @@ npm install && npm run build
 باسم مختلف عن `ios-simulator`، حدّث صلاحية الأداة
 `mcp__ios-simulator__*` في `ios-ui-test-engineer.md` و
 `ios-memory-performance-engineer.md` لمطابقة ذلك.
+
+## وكلاء وقت التشغيل (يشغّلون التطبيق فعليًا)
+
+خمسة وكلاء لا يكتفون بقراءة الشيفرة. أربعة منهم (`ios-instruments-profiler` و`ios-gesture-stress-tester` و`ios-behavior-parity-auditor` و`ios-runtime-issue-hunter`) يشغّلون التطبيق على محاكي iOS ولا يبلّغون إلا عمّا قاسوه أو رأوه، لذا يمكن أن تصل نتائجهم إلى `RUNTIME_VERIFIED`. يعمل `ios-mr-context-evaluator` قبل مراجعة الـ PR، فيقرأ مرحلة التطوير وجاهزية الـ API والثغرات المعروفة مسبقًا والنطاق الذي حدده الكاتب، ثم يختار عمق المراجعة: العمل قيد التطوير يحصل على مراجعة للشيفرة فقط؛ وعند اكتمال الميزة تُضاف مراجعة التكافؤ وتحذيرات وقت التشغيل؛ وقبل الإصدار يُضاف اختبار ضغط الإيماءات وتحليل الأداء. السكربتات المساعدة موجودة في `tools/` (`xctrace_summary.py` و`heap_diff.py` و`vc_hierarchy.sh` و`gesture_detect.sh`). † `maestro` هو خادم MCP الخاص بـ [Maestro](https://maestro.dev) (`maestro mcp`). التفاصيل في [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## كيف يترابط كل ذلك معًا
 

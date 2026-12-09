@@ -24,6 +24,11 @@ perlu berpindah manual.
 | `ios-security-reviewer` | meminta tinjauan keamanan, "apakah ini aman", pengecekan kerentanan, atau audit autentikasi/sesi | Read, Grep, Glob, Bash, Skill, `ios-agent`* (hanya baca) |
 | `ios-app-store-reviewer` | bertanya "apakah ini siap diajukan", "apakah ini akan ditolak", atau mengecek kepatuhan App Store | Read, Grep, Glob, Bash, Skill, `ios-agent`* (hanya baca) |
 | `ios-evidence-reviewer` | setelah agent lain menghasilkan laporan, atau meminta "periksa ulang laporan ini"/"verifikasi klaim ini" | Read, Grep, Glob, Skill (hanya baca) |
+| `ios-instruments-profiler` | meminta "profil ini", "apakah memori terus naik?", "kenapa layar ini macet?" | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | meminta "tap berulang", "monkey test", "cek tap ganda / submit ganda" | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | mengganti atau menulis ulang layar lalu bertanya "ada yang hilang?", "cek paritas" | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | meminta "cek peringatan runtime", "ada peringatan ungu?", "peringatan TCA ifLet" | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | bilang "review PR #N" / "review MR !N" — berjalan **pertama kali** dan menentukan kedalaman review | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent` dan `ios-simulator` adalah MCP server pihak ketiga yang
 opsional — lihat bagian "Optional tooling" di bawah. Setiap agent tetap
@@ -167,6 +172,10 @@ Membutuhkan macOS dan Xcode command-line tools. Jika Anda menamai
 server dengan nama selain `ios-simulator`, perbarui izin tool
 `mcp__ios-simulator__*` di `ios-ui-test-engineer.md` dan
 `ios-memory-performance-engineer.md` agar sesuai.
+
+## Agen runtime (menjalankan aplikasi)
+
+Lima agen tidak sekadar membaca kode. Empat di antaranya (`ios-instruments-profiler`, `ios-gesture-stress-tester`, `ios-behavior-parity-auditor`, `ios-runtime-issue-hunter`) menjalankan aplikasi di iOS Simulator dan hanya melaporkan apa yang mereka ukur atau lihat, sehingga temuannya bisa mencapai `RUNTIME_VERIFIED`. `ios-mr-context-evaluator` berjalan sebelum review PR, membaca tahap pengembangan, kesiapan API, celah yang sudah diketahui, dan cakupan yang ditetapkan penulis, lalu memilih kedalaman review: pekerjaan yang masih dikembangkan hanya mendapat review kode; saat fitur lengkap ditambah cek paritas dan peringatan runtime; menjelang rilis ditambah uji stres gestur dan profiling. Skrip bantu ada di `tools/` (`xctrace_summary.py`, `heap_diff.py`, `vc_hierarchy.sh`, `gesture_detect.sh`). † `maestro` adalah server MCP [Maestro](https://maestro.dev) (`maestro mcp`). Detail di [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## Bagaimana semuanya saling terhubung
 

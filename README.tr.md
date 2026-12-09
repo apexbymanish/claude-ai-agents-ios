@@ -24,6 +24,11 @@ manuel geçiş gerekmiyor.
 | `ios-security-reviewer` | bir güvenlik incelemesi, "bu güvenli mi", bir güvenlik açığı kontrolü, veya bir kimlik doğrulama/oturum denetimi istediğinizde | Read, Grep, Glob, Bash, Skill, `ios-agent`* (salt okunur) |
 | `ios-app-store-reviewer` | "bu göndermeye hazır mı", "reddedilir mi" diye sorduğunuzda, veya App Store uyumluluğunu kontrol etmek istediğinizde | Read, Grep, Glob, Bash, Skill, `ios-agent`* (salt okunur) |
 | `ios-evidence-reviewer` | başka bir agent bir rapor ürettikten sonra, veya "bu raporu tekrar kontrol et"/"bu iddiaları doğrula" dediğinizde | Read, Grep, Glob, Skill (salt okunur) |
+| `ios-instruments-profiler` | "bunu profille", "bellek artıyor mu?", "bu ekran neden donuyor?" diye sorduğunuzda | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | "art arda dokun", "monkey test", "çift dokunma / çift gönderimi kontrol et" dediğinizde | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | bir ekranı değiştirip yeniden yazdıktan sonra "bir şey kaybettik mi?", "parite kontrolü" dediğinizde | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | "çalışma zamanı uyarılarını kontrol et", "mor uyarı var mı?", "TCA ifLet uyarısı" dediğinizde | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | "PR #N'yi incele" / "MR !N'yi incele" dediğinizde — **ilk** çalışır ve inceleme derinliğini belirler | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent` ve `ios-simulator`, isteğe bağlı üçüncü taraf MCP sunucularıdır —
 aşağıdaki "İsteğe Bağlı Araçlar" bölümüne bakın.
@@ -166,6 +171,10 @@ macOS ve Xcode komut satırı araçları gerektirir. Sunucuyu `ios-simulator`
 dışında bir adla adlandırırsanız, `ios-ui-test-engineer.md` ve
 `ios-memory-performance-engineer.md` içindeki `mcp__ios-simulator__*` araç
 atamasını buna göre güncelleyin.
+
+## Çalışma zamanı ajanları (uygulamayı çalıştırır)
+
+Beş ajan kod okumanın ötesine geçer. Bunlardan dördü (`ios-instruments-profiler`, `ios-gesture-stress-tester`, `ios-behavior-parity-auditor`, `ios-runtime-issue-hunter`) uygulamayı iOS Simülatöründe çalıştırır ve yalnızca ölçtüklerini ya da gördüklerini raporlar; bu yüzden bulguları `RUNTIME_VERIFIED` seviyesine ulaşabilir. `ios-mr-context-evaluator` bir PR incelemesinden önce çalışır; geliştirme aşamasını, API hazırlığını, bilinen eksikleri ve yazarın belirttiği kapsamı okuyup inceleme derinliğini seçer. Geliştirme aşamasındaki iş yalnızca kod incelemesi alır; özellik tamamlandığında parite ve çalışma zamanı uyarıları eklenir; sürümden önce hareket stres testi ve profilleme eklenir. Yardımcı betikler `tools/` klasöründedir (`xctrace_summary.py`, `heap_diff.py`, `vc_hierarchy.sh`, `gesture_detect.sh`). † `maestro`, [Maestro](https://maestro.dev) MCP sunucusudur (`maestro mcp`). Ayrıntılar: [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## Her şey nasıl bir araya geliyor
 

@@ -24,6 +24,11 @@ thủ công.
 | `ios-security-reviewer` | yêu cầu đánh giá bảo mật, "cái này có an toàn không", kiểm tra lỗ hổng, hoặc kiểm toán xác thực/phiên đăng nhập | Read, Grep, Glob, Bash, Skill, `ios-agent`* (chỉ đọc) |
 | `ios-app-store-reviewer` | hỏi "cái này đã sẵn sàng nộp chưa", "liệu có bị từ chối không", hoặc kiểm tra tuân thủ App Store | Read, Grep, Glob, Bash, Skill, `ios-agent`* (chỉ đọc) |
 | `ios-evidence-reviewer` | sau khi một agent khác tạo ra báo cáo, hoặc yêu cầu "kiểm tra lại báo cáo này"/"xác minh các khẳng định này" | Read, Grep, Glob, Skill (chỉ đọc) |
+| `ios-instruments-profiler` | yêu cầu "profile cái này", "bộ nhớ có tăng mãi không?", "vì sao màn hình này bị treo?" | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | yêu cầu "bấm liên tục", "monkey test", "kiểm tra chạm đúp / gửi trùng" | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | thay thế hoặc viết lại một màn hình và hỏi "có mất hành vi nào không?", "kiểm tra tương đương" | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | yêu cầu "kiểm tra cảnh báo runtime", "có cảnh báo tím không?", "cảnh báo TCA ifLet" | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | nói "review PR #N" / "review MR !N" — chạy **đầu tiên** và quyết định độ sâu của review | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent` và `ios-simulator` là các MCP server bên thứ ba tùy chọn —
 xem phần "Optional tooling" bên dưới. Mọi agent đều hoạt động độc lập mà
@@ -162,6 +167,10 @@ Yêu cầu macOS và Xcode command-line tools. Nếu bạn đặt tên server kh
 với `ios-simulator`, hãy cập nhật quyền công cụ `mcp__ios-simulator__*`
 trong `ios-ui-test-engineer.md` và `ios-memory-performance-engineer.md`
 cho khớp.
+
+## Agent runtime (chạy ứng dụng thật)
+
+Năm agent không chỉ đọc code. Bốn trong số đó (`ios-instruments-profiler`, `ios-gesture-stress-tester`, `ios-behavior-parity-auditor`, `ios-runtime-issue-hunter`) chạy ứng dụng trên iOS Simulator và chỉ báo cáo những gì đã đo hoặc nhìn thấy, nên kết quả có thể đạt mức `RUNTIME_VERIFIED`. `ios-mr-context-evaluator` chạy trước khi review PR, đọc giai đoạn phát triển, mức sẵn sàng của API, các thiếu sót đã biết và phạm vi tác giả đặt ra, rồi chọn độ sâu review: công việc đang phát triển chỉ được review code; khi tính năng hoàn chỉnh thì thêm kiểm tra tương đương và cảnh báo runtime; trước khi phát hành thì thêm kiểm thử thao tác cường độ cao và profiling. Các script hỗ trợ nằm trong `tools/` (`xctrace_summary.py`, `heap_diff.py`, `vc_hierarchy.sh`, `gesture_detect.sh`). † `maestro` là MCP server của [Maestro](https://maestro.dev) (`maestro mcp`). Chi tiết xem [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## Cách mọi thứ kết hợp với nhau
 

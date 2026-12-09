@@ -24,6 +24,11 @@ UI/UX-обзор, безопасность, готовность к App Store, �
 | `ios-security-reviewer` | просите проверку безопасности, «это безопасно?», поиск уязвимостей или аудит аутентификации/сессий | Read, Grep, Glob, Bash, Skill, `ios-agent`* (только чтение) |
 | `ios-app-store-reviewer` | спрашиваете «готово ли это к отправке», «отклонят ли это» или просите проверить соответствие требованиям App Store | Read, Grep, Glob, Bash, Skill, `ios-agent`* (только чтение) |
 | `ios-evidence-reviewer` | после того как другой агент подготовил отчёт, или просите «перепроверь этот отчёт»/«проверь эти утверждения» | Read, Grep, Glob, Skill (только чтение) |
+| `ios-instruments-profiler` | просите «профилируй это», «память растёт?», «почему этот экран зависает?» | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
+| `ios-gesture-stress-tester` | просите «быстро потыкать», «monkey-тест», «проверить двойной тап / двойную отправку» | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-behavior-parity-auditor` | заменяете или переписываете экран и спрашиваете «ничего не потеряли?», «проверка паритета» | Read, Grep, Glob, Bash, Skill, Atlassian MCP, `maestro`† |
+| `ios-runtime-issue-hunter` | просите «проверить runtime-предупреждения», «есть фиолетовые предупреждения?», «предупреждение TCA ifLet» | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | говорите «отревьюй PR #N» / «отревьюй MR !N» — запускается **первым** и задаёт глубину ревью | Read, Grep, Glob, Bash, Skill, Atlassian MCP |
 
 \* `ios-agent` и `ios-simulator` — необязательные сторонние MCP-серверы, см.
 раздел «Optional tooling» ниже. Каждый агент работает автономно без них.
@@ -168,6 +173,10 @@ npm install && npm run build
 сервер иначе, чем `ios-simulator`, обновите разрешение инструмента
 `mcp__ios-simulator__*` в `ios-ui-test-engineer.md` и
 `ios-memory-performance-engineer.md` в соответствии с новым именем.
+
+## Runtime-агенты (запускают приложение)
+
+Пять агентов не ограничиваются чтением кода. Четыре из них (`ios-instruments-profiler`, `ios-gesture-stress-tester`, `ios-behavior-parity-auditor`, `ios-runtime-issue-hunter`) запускают приложение в симуляторе iOS и сообщают только то, что измерили или увидели, поэтому их выводы могут достигать уровня `RUNTIME_VERIFIED`. `ios-mr-context-evaluator` запускается перед ревью PR: читает стадию разработки, готовность API, уже известные пробелы и заявленный автором объём и выбирает глубину ревью. Для работы в разработке — только ревью кода; на стадии готовой функциональности добавляются паритет и runtime-предупреждения; перед релизом — стресс-тест жестов и профилирование. Вспомогательные скрипты лежат в `tools/` (`xctrace_summary.py`, `heap_diff.py`, `vc_hierarchy.sh`, `gesture_detect.sh`). † `maestro` — MCP-сервер [Maestro](https://maestro.dev) (`maestro mcp`). Подробнее: [README (English)](README.md#runtime-agents-profiling-gesture-stress-parity-runtime-issues).
 
 ## Как всё это работает вместе
 
