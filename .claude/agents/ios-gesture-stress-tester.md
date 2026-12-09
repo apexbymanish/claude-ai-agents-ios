@@ -38,6 +38,21 @@ two buttons on the same card in the same instant presented two sheets.
   `tools/xctrace_summary.py hangs <trace>`. `--device` is required on
   a simulator.
 
+## Always track runtime issues (every run that drives the app)
+
+Before you launch, tap or record anything, start
+`tools/gesture_detect.sh start <udid> "<Executable>" <outdir>`, and at the end
+run `… scan <outdir>` (and `stop`). Report **every** line it prints under
+"RUNTIME ISSUES" with its count, the TCA `Action:` path and the flow that
+triggered it. That includes TCA (`ComposableArchitecture`: ifLet/forEach
+"received an action when state was absent", effects after dismissal) and
+SwiftUI purple warnings ("Publishing changes from within view updates",
+"Modifying state during view update"). They never crash and are easy to miss
+in Xcode, but each one means some logic ran in the wrong order or not at all.
+A runtime issue from new code is usually a BUG (skipped logic), not a memory
+leak; say which. For a dedicated hunt across lifecycle paths, use
+`ios-runtime-issue-hunter`.
+
 ## Screen-state checks (parent, dead screen, zombies)
 
 What's on screen (accessibility tree) is not enough — also check the UIKit state
@@ -76,6 +91,14 @@ once per screen after its storm. Flag as findings:
 1. Device: `xcrun simctl list devices booted` (set `DEVELOPER_DIR` if
    `xcode-select` points at the Command Line Tools). Xcode 27 replaces
    Simulator.app with `Xcode.app/Contents/Applications/DeviceHub.app`.
+   **Pin the device.** Maestro sends commands to the simulator whose XCTest
+   driver is already running, *whatever `device_id` you pass*. If another
+   session or terminal has a Maestro driver on a different simulator, every
+   tap lands there (real incident: a whole run drove someone else's
+   simulator). Before the first tap, check `lsof -iTCP -sTCP:LISTEN | grep
+   maestro` / `pgrep -fl maestro`, and confirm a screen marker unique to the
+   target device. If there's any doubt, drive with AXe only (`--udid` is
+   honoured) and take screenshots with `xcrun simctl io <udid> screenshot`.
 2. App: bundle id + executable name (`/usr/libexec/PlistBuddy -c "Print CFBundleExecutable"`),
    pid via `pgrep -f "<App>.app/<Exec>"`.
 3. **Login**: if the Debug build stops at a server picker and a PIN/password
@@ -150,6 +173,18 @@ verify it with `inspect_screen` before the next scenario.
 | B6 drag-dismiss a sheet while it loads | open sheet, immediately `swipe` down from its grabber | sheet doesn't come back, no spinner left, no TCA ifLet warning |
 | B7 background mid-gesture | `touch --down`, `gesture swipe-from-bottom-edge`, reopen app | state restored, no hang |
 | B8 storm: 20 rapid taps across 3 buttons | `axe batch` | no detector hit, app responsive after |
+
+**Edge-swipe results need a fair control.** A synthetic AXe edge swipe that
+fails to pop a screen is not proof on its own. Compare it against a screen
+pushed into the **same** navigation container (a different container can have
+different gesture handling). Ask the human for one manual swipe in the
+simulator before reporting. Never state a cause ("the hidden nav bar disables
+the pop gesture") without checking the code. On iOS 26+ a `UINavigationController`
+has two pop recognizers: `interactivePopGestureRecognizer` (edge) and the
+content-swipe recognizer (`UINavigationController.contentSwipe`). The second
+keeps UIKit's default delegate even when the app replaces the first one's
+delegate, so inspect both with lldb (`[[nav view] gestureRecognizers]`) before
+concluding.
 
 ## Phase C — seeded monkey (only if asked, or after A/B are clean)
 

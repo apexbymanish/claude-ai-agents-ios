@@ -35,6 +35,8 @@ on what you ask, no manual switching required.
 | `ios-instruments-profiler` | ask to "profile this", "run Instruments", "is memory growing", "heap snapshot", "who is retaining this", "why does this screen hang" | opus | Read, Grep, Glob, Bash, Skill, `maestro`†, `ios-simulator`* |
 | `ios-gesture-stress-tester` | ask to "gesture test", "spam taps", "monkey test", "what if the user taps/swipes abnormally", "check double tap / double submit" | opus | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
 | `ios-behavior-parity-auditor` | replace or rewrite a screen and ask "did we lose anything", "parity check", "what did the old screen do", or hit a bug "nobody changed" | opus | Read, Grep, Glob, Bash, Skill, Atlassian MCP (optional), `maestro`† |
+| `ios-runtime-issue-hunter` | ask to "check runtime warnings", "any purple warnings", "TCA ifLet warning", "state was absent", "Publishing changes from within view updates" | opus | Read, Grep, Glob, Bash, Skill, `maestro`† (+ AXe CLI) |
+| `ios-mr-context-evaluator` | ask to "review PR #N" / "review MR !N" / "evaluate this PR before review" — runs **first**, decides how deep the review should go | opus | Read, Grep, Glob, Bash, Skill, Atlassian MCP (optional) (read-only) |
 
 Model assignments follow task weight, not agent seniority: `opus` for
 agents doing open-ended architectural/security/undocumented-codebase
@@ -44,7 +46,7 @@ claim-vs-evidence check. Override any of these in your own copy if your
 usage patterns differ — nothing else depends on the specific value.
 
 † `maestro` is the [Maestro](https://maestro.dev) MCP server (`maestro mcp`),
-used by the three runtime agents to drive the simulator; see
+used by the runtime agents to drive the simulator; see
 [Runtime agents](#runtime-agents-profiling-gesture-stress-parity).
 
 \* `ios-agent` and `ios-simulator` are optional third-party MCP servers — see
@@ -97,7 +99,7 @@ they're referenced by the repo-relative path `tools/…`.
 | `xctrace_summary.py` | `ios-instruments-profiler` | Turns `xcrun xctrace export` XML (deduplicated `id`/`ref` values) into readable tables: `toc`, `top` (hot functions, `--main-thread`, `--app-only`), `hangs`, any `table` |
 | `heap_diff.py` | `ios-instruments-profiler` | Diffs two `heap` snapshots to find abandoned memory (objects that grow per visit but never leak) |
 | `vc_hierarchy.sh` | `ios-gesture-stress-tester`, `ios-behavior-parity-auditor` | Attaches lldb for a moment and prints the live UIKit state: windows, root → presented chain with each screen's **parent**, nav stacks, transition flags, a **hit test** (which window/VC actually receives a touch) and `_printHierarchy` — catches dead screens, invisible blockers, orphans and duplicates |
-| `gesture_detect.sh` | `ios-gesture-stress-tester` | Streams the app's unified log during a run and scans it for gesture-bug signatures ("already presenting", "Pushing the same view controller…", "Unbalanced calls…", SwiftUI/TCA update warnings) plus new crash reports |
+| `gesture_detect.sh` | `ios-gesture-stress-tester`, `ios-runtime-issue-hunter` (and any run that drives the app) | Streams the app's unified log during a run and scans it for gesture-bug signatures ("already presenting", "Pushing the same view controller…", "Unbalanced calls…") plus every `com.apple.runtime-issues` line (TCA/SwiftUI purple warnings, grouped by TCA `Action:` path) and new crash reports |
 
 ### Template
 
@@ -221,9 +223,9 @@ something other than `ios-simulator`, update the `mcp__ios-simulator__*`
 tool grant in `ios-ui-test-engineer.md` and
 `ios-memory-performance-engineer.md` to match.
 
-## Runtime agents: profiling, gesture stress, parity
+## Runtime agents: profiling, gesture stress, parity, runtime issues
 
-Most agents here read code. Three of them **run the app** on the iOS
+Most agents here read code. Four of them **run the app** on the iOS
 Simulator and report only what they measured or saw — so their findings can
 reach `RUNTIME_VERIFIED`, not just `STATIC_ANALYSIS`.
 
@@ -232,6 +234,9 @@ reach `RUNTIME_VERIFIED`, not just `STATIC_ANALYSIS`.
 | `ios-instruments-profiler` | `xcrun xctrace` (Time Profiler, Hangs, App Launch, SwiftUI, Network…), `leaks` / `heap` / `footprint` / `malloc_history`, `tools/xctrace_summary.py`, `tools/heap_diff.py` | main-thread hot paths and hangs, leaks and abandoned memory (per-visit heap growth), memory trend over N loops, before/after numbers for a fix |
 | `ios-gesture-stress-tester` | Maestro **first** (rapid taps, taps during transitions, flings, long press), then [AXe](https://github.com/cameroncooke/AXe) for what Maestro can't (edge-swipe presets, swipe-back released half-way, two-finger / same-instant taps, pinch, rotate), `tools/gesture_detect.sh`, `tools/vc_hierarchy.sh` | double push / double sheet / double submit, stray drawers, stuck transitions, **dead screens** (visible but ignoring touches, invisible blockers), wrong parent / orphan screens, zombies (closed screens still in memory) — each with a screenshot, log line, minimal repro and `file:line` |
 | `ios-behavior-parity-auditor` | `git show` at fixed refs, the ticket (issue-tracker MCP), then Maestro / `simctl openurl` / `simctl push` / lldb breakpoint hit counts to prove the top findings | behavior that **silently stopped running** when a screen was replaced — lifecycle side effects on global state, deep links, quick actions, badges, popups, server-driven visibility — classified KEPT / MOVED / DROPPED-ON-PURPOSE / LOST |
+| `ios-runtime-issue-hunter` | normal input across **every lifecycle path** of a screen (back, back while loading, swipe-back complete/cancelled, child screen, tab switch, background, programmatic dismiss, reopen ×3), `tools/gesture_detect.sh` (groups `com.apple.runtime-issues` by TCA `Action:` path), `tools/vc_hierarchy.sh`, `heap` / `leaks --traceTree` | TCA ifLet/forEach "state was absent", effects after dismissal, SwiftUI "Publishing changes from within view updates", UIKit "Unbalanced appearance transitions" — each traced to **who sent it and who cleared the state first**, the logic that was skipped, and whether it's a leak (usually not) |
+
+**Pick the depth before you drive anything.** Runtime agents are the expensive end of a review. `ios-mr-context-evaluator` reads the PR first (description, TODO/"follow-up" lists, API readiness, ticket status, the author's stated scope) and labels the work `IN_DEVELOPMENT`, `FEATURE_COMPLETE`, `PRE_RELEASE` or `HOTFIX`. Work still in development gets a code-only review, and behaviour findings are parked for QA. The real case behind it: a part-4-of-4 rewrite built ahead of its API was reviewed like a release candidate, round after round, until the author merged and pointed out that every gap was already listed in the description.
 
 **Why parity needs its own agent:** when a screen is swapped out, the old
 code isn't edited — it just stops running, so nothing shows in the diff. The
@@ -283,6 +288,8 @@ graph TD
     CC --> PROF[ios-instruments-profiler]
     CC --> GEST[ios-gesture-stress-tester]
     CC --> PARITY[ios-behavior-parity-auditor]
+    CC --> RTI[ios-runtime-issue-hunter]
+    CC --> MRCTX[ios-mr-context-evaluator]
 
     ARCH --> KARCH[["knowledge/architecture-patterns.md"]]
     ARCH -. new feature .-> FEAT(["ios-feature-implementation (skill)"])
@@ -302,6 +309,12 @@ graph TD
     PROF --> RTOOLS[["tools/ (xctrace_summary, heap_diff,<br/>vc_hierarchy, gesture_detect)"]]
     GEST --> RTOOLS
     PARITY --> RTOOLS
+    RTI --> RTOOLS
+    MRCTX -. stage decides which runtime agents run .-> PROF
+    MRCTX -.-> GEST
+    MRCTX -.-> RTI
+    MRCTX -.-> PARITY
+    GEST -. focused lifecycle hunt .-> RTI
     PROF --> MEASURE
     MEM -. needs a real trace .-> PROF
     PARITY -. verify a lost gesture at runtime .-> GEST
@@ -320,6 +333,7 @@ graph TD
     PROF --> EVID
     GEST --> EVID
     PARITY --> EVID
+    RTI --> EVID
 
     EVID(["ios-evidence-reporting (skill)<br/>every report is tiered against this taxonomy"])
     EVID -. STATIC_ANALYSIS-only report, optional .-> REVIEWER
@@ -415,6 +429,13 @@ A typical flow, though you never need to invoke any of this by name:
    independently produce a build/test/runtime/measured claim, not just a
    static finding — each route through it automatically as their last
    step; any other agent's report can be handed to it directly too.
+10. **Reviewing a PR/MR?** `ios-mr-context-evaluator` runs first and writes a
+    Review Brief: stage, API readiness, known gaps not to re-raise, the
+    author's scope, and which agents to run now vs. later. In-development
+    work gets a code-only review. Feature-complete work adds
+    `ios-behavior-parity-auditor` and `ios-runtime-issue-hunter`.
+    Pre-release work adds `ios-gesture-stress-tester` and
+    `ios-instruments-profiler`.
 
 ## Evidence over assertion
 
